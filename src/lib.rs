@@ -1,4 +1,4 @@
-//! Kithara: a guitar amp, cabinet and effects rack.
+//! Thymos: a guitar amp, cabinet and effects rack.
 //!
 //! ```text
 //! guitar ─► input ─► gate ─► amp (4× oversampled) ─► cab A/B ─► low/high cut ─► delay ─► reverb ─► output
@@ -22,7 +22,7 @@ use ichos::dsp::monitor::{LevelMeter, TapReader, TapWriter, audio_tap};
 use ichos::dsp::{FilterMode, Reverb, Smoother, Svf, db_to_gain};
 use ichos::prelude::*;
 use ichos::PluginState;
-use params::{Cabinet, InputChannel, KitharaParams};
+use params::{Cabinet, InputChannel, ThymosParams};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// What the audio thread shows the editor.
@@ -36,8 +36,8 @@ pub struct Monitor {
     pub sample_rate: AtomicU32,
 }
 
-pub struct Kithara {
-    params: Arc<KitharaParams>,
+pub struct Thymos {
+    params: Arc<ThymosParams>,
     monitor: Arc<Monitor>,
     tuner_tap: TapWriter,
     tuner_reader: Option<TapReader>,
@@ -55,11 +55,11 @@ pub struct Kithara {
     mono: Vec<f32>,
 }
 
-impl Default for Kithara {
+impl Default for Thymos {
     fn default() -> Self {
         let (tuner_tap, tuner_reader) = audio_tap(1, 16_384);
         Self {
-            params: Arc::new(KitharaParams::default()),
+            params: Arc::new(ThymosParams::default()),
             monitor: Arc::new(Monitor {
                 input: LevelMeter::new(1),
                 output: LevelMeter::new(2),
@@ -84,7 +84,7 @@ impl Default for Kithara {
     }
 }
 
-impl Kithara {
+impl Thymos {
     fn amp_settings(&self) -> AmpSettings {
         let p = &*self.params;
         AmpSettings {
@@ -137,17 +137,17 @@ impl Kithara {
     }
 }
 
-impl Plugin for Kithara {
+impl Plugin for Thymos {
     const INFO: PluginInfo = PluginInfo {
-        name: "Kithara",
-        vendor: "Kithara",
-        id: "audio.kithara.guitar-amp",
+        name: "Thymos",
+        vendor: "Thymos",
+        id: "audio.thymos.guitar-amp",
         version: env!("CARGO_PKG_VERSION"),
         ..PluginInfo::effect()
     };
-    type Params = KitharaParams;
+    type Params = ThymosParams;
 
-    fn params(&self) -> Arc<KitharaParams> {
+    fn params(&self) -> Arc<ThymosParams> {
         self.params.clone()
     }
 
@@ -279,7 +279,7 @@ impl Plugin for Kithara {
             // stereo from here on
             let mut channels = buffer.channels_mut();
             let (Some(left), Some(right)) = (channels.next(), channels.next()) else {
-                return ProcessStatus::Error("Kithara needs a stereo output");
+                return ProcessStatus::Error("Thymos needs a stereo output");
             };
             let (left, right) = (&mut left[range.clone()], &mut right[range]);
             left.copy_from_slice(&self.mono[..n]);
@@ -327,6 +327,6 @@ impl Plugin for Kithara {
     }
 }
 
-ichos::clap::export_clap!(Kithara);
-ichos::vst3::export_vst3!(Kithara);
-ichos::lv2::export_lv2!(Kithara);
+ichos::clap::export_clap!(Thymos);
+ichos::vst3::export_vst3!(Thymos);
+ichos::lv2::export_lv2!(Thymos);

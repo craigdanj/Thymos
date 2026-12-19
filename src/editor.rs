@@ -8,7 +8,7 @@
 use crate::Monitor;
 use crate::dsp::cab::{CabShared, SavedIrs};
 use crate::dsp::tuner::PitchDetector;
-use crate::params::{Cabinet, KitharaParams};
+use crate::params::{Cabinet, ThymosParams};
 use crug::{Accent, Knob, Meter, Module, PillButton, Segmented, Switch, Tuner};
 use ichos::dsp::monitor::{MeterBallistics, TapReader};
 use ichos::gui::egui::{self, Color32, Ui};
@@ -93,7 +93,7 @@ fn meter(ui: &mut Ui, peak_db: f32) {
 }
 
 struct View {
-    params: Arc<KitharaParams>,
+    params: Arc<ThymosParams>,
     monitor: Arc<Monitor>,
     cab: Arc<CabShared>,
     state: Arc<dyn PluginState>,
@@ -111,7 +111,7 @@ struct View {
 }
 
 pub fn create(
-    params: Arc<KitharaParams>,
+    params: Arc<ThymosParams>,
     monitor: Arc<Monitor>,
     cab: Arc<CabShared>,
     tuner_tap: Option<TapReader>,
@@ -123,8 +123,8 @@ pub fn create(
         state: Arc::new(SavedIrs(cab.clone())),
         cab,
         presets: PresetBar::new(PresetLibrary::new(
-            &<crate::Kithara as Plugin>::INFO,
-            <crate::Kithara as Plugin>::factory_presets(),
+            &<crate::Thymos as Plugin>::INFO,
+            <crate::Thymos as Plugin>::factory_presets(),
         )),
         dialogs: [dialog("Cabinet A impulse response"), dialog("Cabinet B impulse response")],
         input_meter: MeterBallistics::new(1),
@@ -152,7 +152,7 @@ fn draw(ui: &mut Ui, v: &mut View) {
     let size = ui.available_size();
     crug::Chassis::new().radius(14.0).margin(10).min_size(size).show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.heading(egui::RichText::new("KITHARA").strong().color(crug::theme(ui.ctx()).palette.text));
+            ui.heading(egui::RichText::new("THYMOS").strong().color(crug::theme(ui.ctx()).palette.text));
             ui.add_space(12.0);
             v.presets.show(ui, &*p, Some(&*v.state));
             undo_buttons(ui, &*p);
@@ -212,7 +212,7 @@ fn update_tuner(v: &mut View) {
     }
 }
 
-fn input_module(ui: &mut Ui, v: &View, p: &KitharaParams) {
+fn input_module(ui: &mut Ui, v: &View, p: &ThymosParams) {
     Module::new("INPUT").show(ui, |ui| {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
@@ -235,7 +235,7 @@ fn input_module(ui: &mut Ui, v: &View, p: &KitharaParams) {
     });
 }
 
-fn amp_module(ui: &mut Ui, p: &KitharaParams) {
+fn amp_module(ui: &mut Ui, p: &ThymosParams) {
     Module::new("AMP").show(ui, |ui| {
         param_segmented(ui, &p.voicing, AMP);
         ui.horizontal(|ui| {
@@ -254,7 +254,7 @@ fn amp_module(ui: &mut Ui, p: &KitharaParams) {
     });
 }
 
-fn cab_module(ui: &mut Ui, v: &mut View, p: &KitharaParams) {
+fn cab_module(ui: &mut Ui, v: &mut View, p: &ThymosParams) {
     Module::new("CABINET").show(ui, |ui| {
         param_switch(ui, &p.cab_on);
         for (slot, param) in [&p.cab_a, &p.cab_b].into_iter().enumerate() {
@@ -282,7 +282,7 @@ fn cab_module(ui: &mut Ui, v: &mut View, p: &KitharaParams) {
     });
 }
 
-fn delay_module(ui: &mut Ui, p: &KitharaParams) {
+fn delay_module(ui: &mut Ui, p: &ThymosParams) {
     Module::new("DELAY").show(ui, |ui| {
         ui.horizontal(|ui| {
             param_switch(ui, &p.delay_on);
@@ -300,7 +300,7 @@ fn delay_module(ui: &mut Ui, p: &KitharaParams) {
     });
 }
 
-fn reverb_module(ui: &mut Ui, p: &KitharaParams) {
+fn reverb_module(ui: &mut Ui, p: &ThymosParams) {
     Module::new("REVERB").show(ui, |ui| {
         param_switch(ui, &p.reverb_on);
         param_knob(ui, &p.reverb_decay, "DECAY", FX);
@@ -311,7 +311,7 @@ fn reverb_module(ui: &mut Ui, p: &KitharaParams) {
     });
 }
 
-fn output_module(ui: &mut Ui, v: &View, p: &KitharaParams) {
+fn output_module(ui: &mut Ui, v: &View, p: &ThymosParams) {
     Module::new("OUTPUT").show(ui, |ui| {
         ui.horizontal_top(|ui| {
             param_knob(ui, &p.output, "LEVEL", AMP);

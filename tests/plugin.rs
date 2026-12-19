@@ -1,10 +1,10 @@
-//! Renders Kithara offline and checks what comes out. Debug builds also fail
+//! Renders Thymos offline and checks what comes out. Debug builds also fail
 //! a test if `process` allocates.
 
 use ichos::prelude::*;
 use ichos::{OfflineRender, Rendered, render_offline};
 
-use kithara::Kithara;
+use thymos::Thymos;
 
 const SR: usize = 48_000;
 
@@ -24,7 +24,7 @@ fn pluck(seconds: f32, amplitude: f32) -> Vec<Vec<f32>> {
     vec![wave.clone(), wave]
 }
 
-fn set(plugin: &Kithara, values: &[(&str, f32)]) {
+fn set(plugin: &Thymos, values: &[(&str, f32)]) {
     let params = plugin.params();
     for (id, value) in values {
         let param = params
@@ -36,7 +36,7 @@ fn set(plugin: &Kithara, values: &[(&str, f32)]) {
     }
 }
 
-fn render(plugin: &mut Kithara, input: &[Vec<f32>]) -> Rendered {
+fn render(plugin: &mut Thymos, input: &[Vec<f32>]) -> Rendered {
     let before = ichos::audio_thread::violations();
     let out = render_offline(
         plugin,
@@ -52,7 +52,7 @@ fn render(plugin: &mut Kithara, input: &[Vec<f32>]) -> Rendered {
 }
 
 fn run(input: &[Vec<f32>], values: &[(&str, f32)]) -> Rendered {
-    let mut plugin = Kithara::default();
+    let mut plugin = Thymos::default();
     set(&plugin, values);
     render(&mut plugin, input)
 }
@@ -63,16 +63,16 @@ fn rms(samples: &[f32]) -> f32 {
 
 #[test]
 fn parameters_are_valid() {
-    ichos::params::validate(&*Kithara::default().params()).unwrap();
+    ichos::params::validate(&*Thymos::default().params()).unwrap();
 }
 
 #[test]
 fn factory_presets_load_and_sound() {
-    let presets = Kithara::factory_presets();
+    let presets = Thymos::factory_presets();
     assert_eq!(presets.len(), 4);
     let input = pluck(1.0, 0.3);
     for preset in &presets {
-        let mut plugin = Kithara::default();
+        let mut plugin = Thymos::default();
         let params = plugin.params();
         let values = preset.values(&*params).unwrap();
         for (param, value) in params.list().into_iter().zip(values) {

@@ -1,22 +1,22 @@
 [package]
-name = "kithara"
+name = "thymos"
 version = "0.1.0"
 edition = "2024"
-description = "Kithara: a guitar amp, cabinet and effects rack, as a desktop app and a CLAP, VST3, LV2 and AU plugin"
+description = "Thymos: a guitar amp, cabinet and effects rack, as a desktop app and a CLAP, VST3, LV2 and AU plugin"
 license = "MIT"
-default-run = "kithara"
+default-run = "thymos"
 
 # Stand-alone project (not part of the Ichos or crug workspaces).
 [workspace]
 
 [lib]
-name = "kithara"
+name = "thymos"
 path = "src/lib.rs"
 # cdylib: the CLAP/VST3/LV2 plugin (`cargo ichos bundle`); rlib: the app and tests.
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "kithara"
+name = "thymos"
 path = "src/main.rs"
 
 [dependencies]
@@ -32,10 +32,10 @@ lto = "thin"
 codegen-units = 1
 
 [package.metadata.ichos]
-name = "Kithara"
-id = "audio.kithara.guitar-amp"
-vendor = "Kithara"
+name = "Thymos"
+id = "audio.thymos.guitar-amp"
+vendor = "Thymos"
 # Audio Unit codes (four ASCII characters each), used by `cargo ichos bundle --format au` on macOS.
 au-type = "aufx"
-au-subtype = "Kthr"
-au-manufacturer = "Kthr"
+au-subtype = "Thym"
+au-manufacturer = "Thym"

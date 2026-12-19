@@ -119,7 +119,7 @@ impl ParamEnum for Division {
 }
 
 #[derive(Params)]
-pub struct KitharaParams {
+pub struct ThymosParams {
     // input
     pub input_channel: EnumParam<InputChannel>,
     pub input: FloatParam,
@@ -177,7 +177,7 @@ fn amount(id: &'static str, name: &'static str, default: f32) -> FloatParam {
     FloatParam::new(id, name, default, FloatRange::Linear { min: 0.0, max: 1.0 })
 }
 
-impl Default for KitharaParams {
+impl Default for ThymosParams {
     fn default() -> Self {
         Self {
             input_channel: EnumParam::new("input_channel", "Input Channel", InputChannel::Left),

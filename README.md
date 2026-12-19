@@ -1,17 +1,17 @@
-# Kithara
+# Thymos
 
 A guitar amp, cabinet and effects rack, as a desktop app and a **CLAP, VST3,
 LV2 and AU plugin**. Audio and plugin formats come from
 [Ichos](https://github.com/craigdanj/Ichos); the interface is built with
 **crug** (on its vintage skin, for now: a custom skin comes later).
 
-Kithara expects to sit next to its two libraries:
+Thymos expects to sit next to its two libraries:
 
 ```
 projects/
 ├── Ichos/
 ├── crug/
-└── kithara/   ← this folder
+└── thymos/   ← this folder
 ```
 
 ```sh
@@ -19,8 +19,8 @@ cargo run --release                     # the standalone app
 cargo run --release -- --list-devices   # pick your audio interface
 cargo run --release -- --input "My Interface" --output "My Interface" --buffer 64
 cargo test                              # DSP and plugin tests
-cargo ichos bundle kithara --release --format clap,vst3,lv2,au   # plugins, in target/bundled
-cargo ichos install kithara --release   # bundle and copy to your plugin folders
+cargo ichos bundle thymos --release --format clap,vst3,lv2,au   # plugins, in target/bundled
+cargo ichos install thymos --release   # bundle and copy to your plugin folders
 ```
 
 > The standalone app plays the default input through the amp. On a laptop

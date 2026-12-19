@@ -1,4 +1,4 @@
-//! Kithara's signal chain, one module per stage.
+//! Thymos's signal chain, one module per stage.
 
 pub mod amp;
 pub mod cab;
