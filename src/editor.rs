@@ -17,7 +17,7 @@ use ichos::prelude::*;
 use ichos::{PluginState, PresetLibrary};
 use std::sync::atomic::Ordering;
 
-const SIZE: (u32, u32) = (980, 640);
+const SIZE: (u32, u32) = (1200, 720);
 const AMP: Color32 = Accent::ORANGE;
 const CAB: Color32 = Accent::GREEN;
 const FX: Color32 = Accent::BLUE;
@@ -66,7 +66,7 @@ fn param_switch(ui: &mut Ui, param: &BoolParam) -> egui::Response {
             edit_once(ui, param, if on { 1.0 } else { 0.0 });
         }
         midi_learn_menu(ui, &response, param);
-        ui.label(param.name());
+        crug::caption(ui, param.name());
         response
     })
     .inner
@@ -148,33 +148,37 @@ fn draw(ui: &mut Ui, v: &mut View) {
     update_tuner(v);
     let p = v.params.clone();
 
-    ui.horizontal(|ui| {
-        ui.heading("KITHARA");
-        ui.add_space(12.0);
-        v.presets.show(ui, &*p, Some(&*v.state));
-        undo_buttons(ui, &*p);
-        ui.add_space(8.0);
-        ui.add(PillButton::toggle("TUNER", &mut v.tuner_open).accent(Accent::GREEN));
-    });
-    ui.add_space(6.0);
-
-    if v.tuner_open {
+    // the amp's body: walnut cheeks either side, panels inside
+    let size = ui.available_size();
+    crug::Chassis::new().radius(14.0).margin(10).min_size(size).show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.add(Tuner::new(v.pitch).size(egui::vec2(SIZE.0 as f32 - 24.0, 90.0)));
+            ui.heading(egui::RichText::new("KITHARA").strong().color(crug::theme(ui.ctx()).palette.text));
+            ui.add_space(12.0);
+            v.presets.show(ui, &*p, Some(&*v.state));
+            undo_buttons(ui, &*p);
+            ui.add_space(8.0);
+            ui.add(PillButton::toggle("TUNER", &mut v.tuner_open).accent(Accent::GREEN));
         });
         ui.add_space(6.0);
-    }
 
-    ui.horizontal_top(|ui| {
-        input_module(ui, v, &p);
-        amp_module(ui, &p);
-    });
-    ui.add_space(6.0);
-    ui.horizontal_top(|ui| {
-        cab_module(ui, v, &p);
-        delay_module(ui, &p);
-        reverb_module(ui, &p);
-        output_module(ui, v, &p);
+        if v.tuner_open {
+            ui.horizontal(|ui| {
+                ui.add(Tuner::new(v.pitch).size(egui::vec2(ui.available_width(), 90.0)));
+            });
+            ui.add_space(6.0);
+        }
+
+        ui.horizontal_top(|ui| {
+            input_module(ui, v, &p);
+            amp_module(ui, &p);
+        });
+        ui.add_space(6.0);
+        ui.horizontal_top(|ui| {
+            cab_module(ui, v, &p);
+            delay_module(ui, &p);
+            reverb_module(ui, &p);
+            output_module(ui, v, &p);
+        });
     });
 }
 
@@ -255,7 +259,7 @@ fn cab_module(ui: &mut Ui, v: &mut View, p: &KitharaParams) {
         param_switch(ui, &p.cab_on);
         for (slot, param) in [&p.cab_a, &p.cab_b].into_iter().enumerate() {
             ui.horizontal(|ui| {
-                ui.label(if slot == 0 { "A" } else { "B" });
+                crug::caption(ui, if slot == 0 { "A" } else { "B" });
                 param_segmented(ui, param, CAB);
             });
             if param.value() == Cabinet::User {
