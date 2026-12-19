@@ -1,0 +1,19 @@
+ichos-preset 1
+name = Classic Crunch
+category = Crunch
+author = Kithara
+comment = Two stages pushed hard, a cranked master and plenty of sag.
+ichos-state 1
+voicing = 1
+gain = 7
+bass = 5
+mid = 7
+treble = 6
+presence = 5.5
+resonance = 3
+sag = 0.55
+master = 7
+cab_a = 0
+reverb_on = 1
+reverb_decay = 1.2
+reverb_mix = 0.12

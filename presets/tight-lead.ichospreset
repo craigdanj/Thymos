@@ -1,0 +1,27 @@
+ichos-preset 1
+name = Tight Lead
+category = High Gain
+author = Kithara
+comment = Three stages, a tight low end and a closed 4x12, gated for palm mutes.
+ichos-state 1
+voicing = 2
+gain = 8
+bass = 4
+mid = 6
+treble = 6.5
+presence = 6
+resonance = 5
+sag = 0.2
+master = 5
+gate_on = 1
+gate_threshold = -55
+cab_a = 0
+cab_b = 2
+cab_blend = 0.2
+low_cut = 90
+high_cut = 8000
+delay_on = 1
+delay_division = 1
+delay_feedback = 0.3
+delay_mix = 0.12
+reverb_mix = 0.1

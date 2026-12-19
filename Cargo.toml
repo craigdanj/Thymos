@@ -1,0 +1,41 @@
+[package]
+name = "kithara"
+version = "0.1.0"
+edition = "2024"
+description = "Kithara: a guitar amp, cabinet and effects rack, as a desktop app and a CLAP, VST3, LV2 and AU plugin"
+license = "MIT"
+default-run = "kithara"
+
+# Stand-alone project (not part of the Ichos or crug workspaces).
+[workspace]
+
+[lib]
+name = "kithara"
+path = "src/lib.rs"
+# cdylib: the CLAP/VST3/LV2 plugin (`cargo ichos bundle`); rlib: the app and tests.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "kithara"
+path = "src/main.rs"
+
+[dependencies]
+ichos = { path = "../Ichos/crates/ichos", features = ["clap", "vst3", "lv2"] }
+crug = { path = "../crug" }
+
+[profile.dev]
+# DSP is unusably slow unoptimised; keep debug info but optimise.
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[package.metadata.ichos]
+name = "Kithara"
+id = "audio.kithara.guitar-amp"
+vendor = "Kithara"
+# Audio Unit codes (four ASCII characters each), used by `cargo ichos bundle --format au` on macOS.
+au-type = "aufx"
+au-subtype = "Kthr"
+au-manufacturer = "Kthr"

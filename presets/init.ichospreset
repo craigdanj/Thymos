@@ -1,0 +1,17 @@
+ichos-preset 1
+name = Init
+category = Basic
+author = Kithara
+comment = A 4x12 crunch with every knob at noon.
+ichos-state 1
+voicing = 1
+gain = 5
+bass = 5
+mid = 5
+treble = 5
+presence = 5
+resonance = 3
+sag = 0.3
+master = 5
+cab_a = 0
+cab_blend = 0
