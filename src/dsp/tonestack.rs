@@ -55,8 +55,7 @@ impl ToneStack {
         let a1 = (C1 * R1 + C1 * R3 + C2 * R3 + C2 * R4 + C3 * R4)
             + m * C3 * R3
             + l * (C1 * R2 + C2 * R2 + C3 * R2);
-        let a2 = m
-            * (C1 * C3 * R1 * R3 - C2 * C3 * R3 * R4 + C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3)
+        let a2 = m * (C1 * C3 * R1 * R3 - C2 * C3 * R3 * R4 + C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3)
             + l * m * (C1 * C3 * R2 * R3 + C2 * C3 * R2 * R3)
             - m * m * (C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3)
             + l * (C1 * C2 * R2 * R4 + C1 * C2 * R1 * R2 + C1 * C3 * R2 * R4 + C2 * C3 * R2 * R4)
@@ -104,13 +103,10 @@ impl ToneStack {
     pub fn response_db(&self, hz: f64, sample_rate: f64) -> f64 {
         let w = std::f64::consts::TAU * hz / sample_rate;
         let eval = |coefs: &[f64]| {
-            coefs
-                .iter()
-                .enumerate()
-                .fold((0.0, 0.0), |(re, im), (k, &v)| {
-                    let phase = -(k as f64) * w;
-                    (re + v * phase.cos(), im + v * phase.sin())
-                })
+            coefs.iter().enumerate().fold((0.0, 0.0), |(re, im), (k, &v)| {
+                let phase = -(k as f64) * w;
+                (re + v * phase.cos(), im + v * phase.sin())
+            })
         };
         let (nr, ni) = eval(&self.b);
         let (dr, di) = eval(&[1.0, self.a[0], self.a[1], self.a[2]]);
@@ -146,14 +142,9 @@ mod tests {
     fn each_knob_moves_its_band() {
         let noon = stack(5.0, 5.0, 5.0);
         // the bass pot is audio taper: most of its range is below noon
-        assert!(
-            stack(10.0, 5.0, 5.0).response_db(60.0, SR)
-                > stack(0.0, 5.0, 5.0).response_db(60.0, SR) + 3.0
-        );
+        assert!(stack(10.0, 5.0, 5.0).response_db(60.0, SR) > stack(0.0, 5.0, 5.0).response_db(60.0, SR) + 3.0);
         assert!(stack(5.0, 10.0, 5.0).response_db(600.0, SR) > noon.response_db(600.0, SR) + 2.0);
-        assert!(
-            stack(5.0, 5.0, 10.0).response_db(5_000.0, SR) > noon.response_db(5_000.0, SR) + 2.0
-        );
+        assert!(stack(5.0, 5.0, 10.0).response_db(5_000.0, SR) > noon.response_db(5_000.0, SR) + 2.0);
     }
 
     #[test]
@@ -162,12 +153,7 @@ mod tests {
         let db = t.response_db(1_000.0, SR);
         assert!((-3.0..3.0).contains(&db), "{db} dB at 1 kHz");
         // an impulse dies away: the filter is stable at every corner of the knobs
-        for (b, m, tr) in [
-            (0.0, 0.0, 0.0),
-            (10.0, 10.0, 10.0),
-            (10.0, 0.0, 10.0),
-            (0.0, 10.0, 0.0),
-        ] {
+        for (b, m, tr) in [(0.0, 0.0, 0.0), (10.0, 10.0, 10.0), (10.0, 0.0, 10.0), (0.0, 10.0, 0.0)] {
             t.set(b, m, tr, SR);
             t.reset();
             let mut y = t.process(1.0);

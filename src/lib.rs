@@ -18,11 +18,11 @@ use dsp::amp::{Amp, AmpSettings};
 use dsp::cab::{Cab, CabShared, SavedIrs};
 use dsp::delay::{Delay, DelaySettings};
 use dsp::gate::Gate;
-use ichos::PluginState;
 use ichos::Preset;
 use ichos::dsp::monitor::{LevelMeter, TapReader, TapWriter, audio_tap};
 use ichos::dsp::{FilterMode, Reverb, Smoother, Svf, db_to_gain};
 use ichos::prelude::*;
+use ichos::PluginState;
 use params::{Cabinet, InputChannel, ThymosParams};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -174,8 +174,7 @@ impl Plugin for Thymos {
         let amp = self.amp_settings();
         self.amp.prepare(config.sample_rate, &amp);
         let cabs = self.cabinets();
-        self.cab
-            .prepare(config.sample_rate, config.max_block_frames, cabs);
+        self.cab.prepare(config.sample_rate, config.max_block_frames, cabs);
         let delay = self.delay_settings(None);
         self.delay.prepare(config.sample_rate, &delay);
         self.reverb.prepare(config.sample_rate, 2);
@@ -247,9 +246,7 @@ impl Plugin for Thymos {
                 let left = &buffer.channel(0)[range.clone()];
                 let mono = &mut self.mono[..n];
                 match (input_channel, stereo_in) {
-                    (InputChannel::Right, true) => {
-                        mono.copy_from_slice(&buffer.channel(1)[range.clone()])
-                    }
+                    (InputChannel::Right, true) => mono.copy_from_slice(&buffer.channel(1)[range.clone()]),
                     (InputChannel::Both, true) => {
                         let right = &buffer.channel(1)[range.clone()];
                         for ((m, l), r) in mono.iter_mut().zip(left).zip(right) {

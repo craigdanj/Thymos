@@ -61,20 +61,8 @@ struct StageVoice {
     db_per_step: f32,
 }
 
-const fn stage(
-    high_pass: f32,
-    low_pass: f32,
-    bias: f32,
-    base_db: f32,
-    db_per_step: f32,
-) -> StageVoice {
-    StageVoice {
-        high_pass,
-        low_pass,
-        bias,
-        base_db,
-        db_per_step,
-    }
+const fn stage(high_pass: f32, low_pass: f32, bias: f32, base_db: f32, db_per_step: f32) -> StageVoice {
+    StageVoice { high_pass, low_pass, bias, base_db, db_per_step }
 }
 
 /// The stages of each voicing, and its power-amp drive offset in dB.
@@ -221,13 +209,8 @@ impl Amp {
         if post != self.post_knobs {
             self.post_knobs = post;
             let presence_db = (s.presence - 5.0) * 1.4;
-            self.presence.set(
-                EqShape::HighShelf,
-                3_500.0,
-                0.7,
-                presence_db,
-                self.sample_rate,
-            );
+            self.presence
+                .set(EqShape::HighShelf, 3_500.0, 0.7, presence_db, self.sample_rate);
             let resonance_db = s.resonance * 0.9;
             self.resonance
                 .set(EqShape::Bell, 105.0, 1.1, resonance_db, self.sample_rate);
@@ -276,11 +259,7 @@ impl Amp {
             let p = s * power_drive / (1.0 + sag_depth * *sag_env);
             let out = p.tanh();
             let load = out.abs();
-            let rate = if load > *sag_env {
-                *sag_attack
-            } else {
-                *sag_release
-            };
+            let rate = if load > *sag_env { *sag_attack } else { *sag_release };
             *sag_env += (load - *sag_env) * rate;
             dc.high(out)
         });
