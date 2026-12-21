@@ -9,7 +9,7 @@ use crate::Monitor;
 use crate::dsp::cab::{CabShared, SavedIrs};
 use crate::dsp::tuner::PitchDetector;
 use crate::params::{Cabinet, ThymosParams};
-use crug::{Accent, Knob, Meter, Module, PillButton, Segmented, Switch, Tuner};
+use crug::{Accent, Knob, Meter, Module, PillButton, Segmented, Selector, Switch, Tuner};
 use ichos::dsp::monitor::{MeterBallistics, TapReader};
 use ichos::gui::egui::{self, Color32, Ui};
 use ichos::gui::{FileDialog, PresetBar, file_slot, gui_host, midi_learn_menu, undo_buttons};
@@ -80,6 +80,26 @@ fn param_segmented<E: ParamEnum + PartialEq>(
 ) -> egui::Response {
     let mut index = param.value().index();
     let response = ui.add(Segmented::new(&mut index, E::NAMES).accent(accent));
+    if response.changed() {
+        let steps = (E::NAMES.len() - 1).max(1) as f32;
+        edit_once(ui, param, index as f32 / steps);
+    }
+    midi_learn_menu(ui, &response, param);
+    response
+}
+
+/// A `‹ value ›` stepper for a choice with too many options for a segmented switch.
+fn param_selector<E: ParamEnum + PartialEq>(
+    ui: &mut Ui,
+    param: &EnumParam<E>,
+    accent: Color32,
+) -> egui::Response {
+    let mut index = param.value().index();
+    let response = ui.add(
+        Selector::new(&mut index, E::NAMES)
+            .size(egui::vec2(136.0, 28.0))
+            .tint(accent),
+    );
     if response.changed() {
         let steps = (E::NAMES.len() - 1).max(1) as f32;
         edit_once(ui, param, index as f32 / steps);
@@ -287,10 +307,18 @@ fn delay_module(ui: &mut Ui, p: &ThymosParams) {
         ui.horizontal(|ui| {
             param_switch(ui, &p.delay_on);
             param_switch(ui, &p.delay_ping_pong);
+            param_switch(ui, &p.delay_sync);
         });
-        param_segmented(ui, &p.delay_division, FX);
         ui.horizontal(|ui| {
-            param_knob(ui, &p.delay_time, "TIME", FX);
+            // synced: a note length at the host's tempo; free: milliseconds
+            if p.delay_sync.value() {
+                ui.vertical(|ui| {
+                    ui.add_space(24.0);
+                    param_selector(ui, &p.delay_note, FX);
+                });
+            } else {
+                param_knob(ui, &p.delay_time, "TIME", FX);
+            }
             param_knob(ui, &p.delay_feedback, "FEEDBACK", FX);
         });
         ui.horizontal(|ui| {

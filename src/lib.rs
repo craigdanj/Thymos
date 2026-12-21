@@ -102,8 +102,10 @@ impl Thymos {
 
     fn delay_settings(&self, tempo: Option<f64>) -> DelaySettings {
         let p = &*self.params;
-        let time_ms = match (p.delay_division.value().beats(), tempo) {
-            (Some(beats), Some(bpm)) if bpm > 0.0 => (beats * 60_000.0 / bpm) as f32,
+        let time_ms = match tempo {
+            Some(bpm) if p.delay_sync.value() && bpm > 0.0 => {
+                (p.delay_note.value().seconds(bpm) * 1_000.0) as f32
+            }
             _ => p.delay_time.value(),
         };
         DelaySettings {

@@ -76,48 +76,6 @@ impl ParamEnum for Cabinet {
     }
 }
 
-/// The delay time: free, in milliseconds, or a note length at the host's tempo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Division {
-    Free,
-    Quarter,
-    DottedEighth,
-    Eighth,
-    EighthTriplet,
-    Sixteenth,
-}
-
-impl Division {
-    /// Length in beats (quarter notes); `None` for free time.
-    pub fn beats(self) -> Option<f64> {
-        match self {
-            Self::Free => None,
-            Self::Quarter => Some(1.0),
-            Self::DottedEighth => Some(0.75),
-            Self::Eighth => Some(0.5),
-            Self::EighthTriplet => Some(1.0 / 3.0),
-            Self::Sixteenth => Some(0.25),
-        }
-    }
-}
-
-impl ParamEnum for Division {
-    const NAMES: &'static [&'static str] = &["ms", "1/4", "1/8.", "1/8", "1/8T", "1/16"];
-    fn from_index(index: usize) -> Self {
-        [
-            Self::Free,
-            Self::Quarter,
-            Self::DottedEighth,
-            Self::Eighth,
-            Self::EighthTriplet,
-            Self::Sixteenth,
-        ][index.min(5)]
-    }
-    fn index(self) -> usize {
-        self as usize
-    }
-}
-
 #[derive(Params)]
 pub struct ThymosParams {
     // input
@@ -146,7 +104,9 @@ pub struct ThymosParams {
     // delay
     pub delay_on: BoolParam,
     pub delay_time: FloatParam,
-    pub delay_division: EnumParam<Division>,
+    /// Follow the host's tempo, in note lengths, instead of `delay_time`.
+    pub delay_sync: BoolParam,
+    pub delay_note: EnumParam<NoteValue>,
     pub delay_feedback: FloatParam,
     pub delay_tone: FloatParam,
     pub delay_ping_pong: BoolParam,
@@ -217,7 +177,12 @@ impl Default for ThymosParams {
                 FloatRange::Skewed { min: 20.0, max: 2_000.0, factor: 0.4 },
             )
             .with_unit(" ms"),
-            delay_division: EnumParam::new("delay_division", "Delay Sync", Division::Free),
+            delay_sync: BoolParam::new("delay_sync", "Sync", false),
+            delay_note: EnumParam::new(
+                "delay_note",
+                "Delay Note",
+                NoteValue::new(1, 8, Feel::Dotted),
+            ),
             delay_feedback: FloatParam::new(
                 "delay_feedback",
                 "Feedback",
