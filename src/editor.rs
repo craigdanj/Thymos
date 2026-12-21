@@ -1,4 +1,4 @@
-//! The editor: Ichos's Vello widgets on the neon skin, each section
+//! The editor: Ichos's Vello widgets on the chroma-metallic skin, each section
 //! glowing in its own colour.
 //!
 //! Knobs, switches and segmented controls bind straight to the parameters,
@@ -97,7 +97,7 @@ pub fn create(
         last_frame: Instant::now(),
     };
     VelloEditor::new(SIZE, view, draw)
-        .with_theme(Theme::neon())
+        .with_theme(Theme::chroma_metallic())
         .with_fallback(fallback)
         .boxed()
 }
@@ -813,8 +813,9 @@ mod tests {
             pitch_hold: 1000,
             last_frame: Instant::now(),
         };
-        let shot =
-            ichos::vello::offscreen::render(SIZE, 2.0, Theme::neon(), |ui| draw(ui, &mut view));
+        let shot = ichos::vello::offscreen::render(SIZE, 2.0, Theme::chroma_metallic(), |ui| {
+            draw(ui, &mut view)
+        });
         if let Some(shot) = shot {
             let path =
                 std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/thymos-editor.png");
