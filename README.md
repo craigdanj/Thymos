@@ -3,7 +3,7 @@
 A guitar amp, cabinet and effects rack, as a desktop app and a **CLAP, VST3,
 LV2 and AU plugin**. Audio and plugin formats come from
 [Ichos](https://github.com/craigdanj/Ichos). The interface is drawn on the
-GPU with Ichos's Vello widgets, on the skeuomorphic skin (`src/editor.rs`);
+GPU with Ichos's Vello widgets, on the chroma-metallic skin (`src/editor.rs`);
 where the GPU can't be used, or with `ICHOS_GUI=egui`, a **crug** editor
 opens instead (`src/editor_egui.rs`).
 
