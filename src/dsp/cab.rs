@@ -7,9 +7,9 @@
 //! switching between them never allocates on the audio thread.
 
 use crate::params::Cabinet;
-use ichos::prelude::ParamEnum;
 use ichos::dsp::fx::{ConvolutionReverb, Impulse};
 use ichos::dsp::{EqBand, EqShape};
+use ichos::prelude::ParamEnum;
 use ichos::{LoadReceiver, LoadStatus, Loader, PluginState, loader};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -114,7 +114,11 @@ impl CabShared {
     }
 
     pub fn path(&self, slot: usize) -> Option<PathBuf> {
-        self.slots[slot].path.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        self.slots[slot]
+            .path
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     pub fn status(&self, slot: usize) -> LoadStatus {
@@ -250,8 +254,14 @@ impl Default for Cab {
         Self {
             shared: std::sync::Arc::new(CabShared {
                 slots: [
-                    UserIr { loader: loader_a, path: Mutex::new(None) },
-                    UserIr { loader: loader_b, path: Mutex::new(None) },
+                    UserIr {
+                        loader: loader_a,
+                        path: Mutex::new(None),
+                    },
+                    UserIr {
+                        loader: loader_b,
+                        path: Mutex::new(None),
+                    },
                 ],
                 sample_rate: AtomicU32::new(0),
             }),

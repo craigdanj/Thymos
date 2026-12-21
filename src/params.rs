@@ -69,7 +69,12 @@ impl Cabinet {
 impl ParamEnum for Cabinet {
     const NAMES: &'static [&'static str] = &["4x12", "2x12", "1x12", "User IR"];
     fn from_index(index: usize) -> Self {
-        [Self::FourTwelve, Self::TwoTwelve, Self::OneTwelve, Self::User][index.min(3)]
+        [
+            Self::FourTwelve,
+            Self::TwoTwelve,
+            Self::OneTwelve,
+            Self::User,
+        ][index.min(3)]
     }
     fn index(self) -> usize {
         self as usize
@@ -122,7 +127,15 @@ pub struct ThymosParams {
 
 /// A 0–10 amp knob.
 fn dial(id: &'static str, name: &'static str, default: f32) -> FloatParam {
-    FloatParam::new(id, name, default, FloatRange::Linear { min: 0.0, max: 10.0 })
+    FloatParam::new(
+        id,
+        name,
+        default,
+        FloatRange::Linear {
+            min: 0.0,
+            max: 10.0,
+        },
+    )
 }
 
 fn db(id: &'static str, name: &'static str, default: f32, min: f32, max: f32) -> FloatParam {
@@ -130,7 +143,17 @@ fn db(id: &'static str, name: &'static str, default: f32, min: f32, max: f32) ->
 }
 
 fn hz(id: &'static str, name: &'static str, default: f32, min: f32, max: f32) -> FloatParam {
-    FloatParam::new(id, name, default, FloatRange::Skewed { min, max, factor: 0.3 }).with_unit(" Hz")
+    FloatParam::new(
+        id,
+        name,
+        default,
+        FloatRange::Skewed {
+            min,
+            max,
+            factor: 0.3,
+        },
+    )
+    .with_unit(" Hz")
 }
 
 fn amount(id: &'static str, name: &'static str, default: f32) -> FloatParam {
@@ -148,7 +171,11 @@ impl Default for ThymosParams {
                 "gate_release",
                 "Gate Release",
                 80.0,
-                FloatRange::Skewed { min: 10.0, max: 500.0, factor: 0.4 },
+                FloatRange::Skewed {
+                    min: 10.0,
+                    max: 500.0,
+                    factor: 0.4,
+                },
             )
             .with_unit(" ms"),
 
@@ -174,7 +201,11 @@ impl Default for ThymosParams {
                 "delay_time",
                 "Delay Time",
                 380.0,
-                FloatRange::Skewed { min: 20.0, max: 2_000.0, factor: 0.4 },
+                FloatRange::Skewed {
+                    min: 20.0,
+                    max: 2_000.0,
+                    factor: 0.4,
+                },
             )
             .with_unit(" ms"),
             delay_sync: BoolParam::new("delay_sync", "Sync", false),
@@ -187,7 +218,10 @@ impl Default for ThymosParams {
                 "delay_feedback",
                 "Feedback",
                 0.35,
-                FloatRange::Linear { min: 0.0, max: 0.95 },
+                FloatRange::Linear {
+                    min: 0.0,
+                    max: 0.95,
+                },
             ),
             delay_tone: hz("delay_tone", "Delay Tone", 4_000.0, 800.0, 16_000.0),
             delay_ping_pong: BoolParam::new("delay_ping_pong", "Ping-Pong", false),
@@ -198,7 +232,11 @@ impl Default for ThymosParams {
                 "reverb_decay",
                 "Decay",
                 1.4,
-                FloatRange::Skewed { min: 0.2, max: 10.0, factor: 0.4 },
+                FloatRange::Skewed {
+                    min: 0.2,
+                    max: 10.0,
+                    factor: 0.4,
+                },
             )
             .with_unit(" s"),
             reverb_damping: hz("reverb_damping", "Damping", 5_000.0, 1_000.0, 16_000.0),

@@ -20,7 +20,7 @@ name = "thymos"
 path = "src/main.rs"
 
 [dependencies]
-ichos = { path = "../Ichos/crates/ichos", features = ["clap", "vst3", "lv2"] }
+ichos = { path = "../Ichos/crates/ichos", features = ["clap", "vst3", "lv2", "vello"] }
 crug = { path = "../crug" }
 
 [profile.dev]

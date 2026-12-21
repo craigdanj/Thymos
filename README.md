@@ -2,8 +2,10 @@
 
 A guitar amp, cabinet and effects rack, as a desktop app and a **CLAP, VST3,
 LV2 and AU plugin**. Audio and plugin formats come from
-[Ichos](https://github.com/craigdanj/Ichos); the interface is built with
-**crug** (on its vintage skin, for now: a custom skin comes later).
+[Ichos](https://github.com/craigdanj/Ichos). The interface is drawn on the
+GPU with Ichos's Vello widgets, on the skeuomorphic skin (`src/editor.rs`);
+where the GPU can't be used, or with `ICHOS_GUI=egui`, a **crug** editor
+opens instead (`src/editor_egui.rs`).
 
 Thymos expects to sit next to its two libraries:
 
@@ -19,6 +21,7 @@ cargo run --release                     # the standalone app
 cargo run --release -- --list-devices   # pick your audio interface
 cargo run --release -- --input "My Interface" --output "My Interface" --buffer 64
 cargo test                              # DSP and plugin tests
+cargo test editor_snapshot -- --ignored # draw the editor to target/thymos-editor.png
 cargo ichos bundle thymos --release --format clap,vst3,lv2,au   # plugins, in target/bundled
 cargo ichos install thymos --release   # bundle and copy to your plugin folders
 ```

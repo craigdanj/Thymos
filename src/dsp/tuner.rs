@@ -82,7 +82,11 @@ impl PitchDetector {
                 d += delta * delta;
             }
             running += d;
-            self.diff[lag] = if running > 0.0 { d * lag as f32 / running } else { 1.0 };
+            self.diff[lag] = if running > 0.0 {
+                d * lag as f32 / running
+            } else {
+                1.0
+            };
         }
         let mut lag = min_lag.max(2);
         while lag < half - 1 {
@@ -93,7 +97,11 @@ impl PitchDetector {
                 // parabolic interpolation around the dip
                 let (a, b, c) = (self.diff[lag - 1], self.diff[lag], self.diff[lag + 1]);
                 let denom = a - 2.0 * b + c;
-                let shift = if denom.abs() > 1e-9 { 0.5 * (a - c) / denom } else { 0.0 };
+                let shift = if denom.abs() > 1e-9 {
+                    0.5 * (a - c) / denom
+                } else {
+                    0.0
+                };
                 return Some(rate / (lag as f32 + shift));
             }
             lag += 1;
