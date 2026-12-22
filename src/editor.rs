@@ -27,6 +27,9 @@ use std::sync::atomic::Ordering;
 use std::time::Instant;
 
 const SIZE: (u32, u32) = (1200, 720);
+/// The smallest the panel scales to, as a fraction of [`SIZE`].
+const MIN_SCALE: f32 = 0.75;
+
 const INPUT: Color32 = Color32::from_rgb(53, 224, 138);
 const AMP: Color32 = Color32::from_rgb(255, 138, 31);
 const CAB: Color32 = Color32::from_rgb(176, 92, 255);
@@ -97,6 +100,8 @@ pub fn create(
         last_frame: Instant::now(),
     };
     VelloEditor::new(SIZE, view, draw)
+        // resizable, the whole panel scaling to fit, down to 75%
+        .with_scaling(MIN_SCALE)
         .with_theme(Theme::chroma_metallic())
         .with_fallback(fallback)
         .boxed()
