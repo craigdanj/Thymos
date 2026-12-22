@@ -5,7 +5,9 @@ LV2 and AU plugin**. Audio and plugin formats come from
 [Ichos](https://github.com/craigdanj/Ichos). The interface is drawn on the
 GPU with Ichos's Vello widgets, on the chroma-metallic skin (`src/editor.rs`);
 where the GPU can't be used, or with `ICHOS_GUI=egui`, a **crug** editor
-opens instead (`src/editor_egui.rs`).
+opens instead (`src/editor_egui.rs`). The window is resizable: drag its
+corner and the whole panel scales to fit, keeping its shape, down to 75% of
+its full size.
 
 Thymos expects to sit next to its two libraries:
 
@@ -56,16 +58,17 @@ reported to the host); the cabinet and effects run at the host's rate.
 
 - `src/params.rs`: every parameter. Ids are saved in projects and presets:
   never rename one after release.
-- `src/editor.rs`: the crug interface, and helpers that bind crug knobs,
-  switches and segmented controls to Ichos parameters (automation gestures,
-  MIDI learn).
+- `src/editor.rs`: the interface, drawn with Ichos's Vello widgets and
+  scaled to the window's size.
+- `src/editor_egui.rs`: the crug interface for when the GPU can't be used,
+  and helpers that bind crug knobs, switches and segmented controls to Ichos
+  parameters (automation gestures, MIDI learn).
 - `presets/`: factory presets, built in with `include_str!`.
 - `tests/plugin.rs`: offline renders: presets, every voicing and cabinet,
   the gate, latency, delay. Debug builds also fail if `process` allocates.
 
 ## Next
 
-- A custom-skinned editor (a vector/GPU drawing layer for Ichos).
 - NAM (Neural Amp Modeler) capture loading.
 - Pedals before the amp (overdrive, fuzz, compressor) and a reorderable chain.
 - Low-latency mode, stereo/dual-amp mode, a looper in the standalone app.
