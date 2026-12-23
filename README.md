@@ -49,7 +49,7 @@ guitar ─► input ─► gate ─► amp (4× oversampled) ─► cab A/B ─�
 | **Cabinet** | Two IR slots blended equal-power: built-in 4x12, 2x12 and 1x12, or your own WAV/FLAC IRs (loaded on a worker thread, crossfaded in, saved with the project) | `src/dsp/cab.rs` |
 | **Delay** | Stereo or ping-pong, darkening repeats, gliding time, free or synced to the host's tempo | `src/dsp/delay.rs` |
 | **Reverb** | Ichos's algorithmic reverb | `src/lib.rs` |
-| **Tuner** | YIN pitch detection on the editor's thread, fed from the input | `src/dsp/tuner.rs` |
+| **Tuner** | YIN pitch detection on the editor's thread, fed from the input | Ichos's `PitchDetector`, set up in `src/dsp/tuner.rs` |
 
 Only the amp runs oversampled (4×, minimum-phase, a few samples of latency
 reported to the host); the cabinet and effects run at the host's rate.

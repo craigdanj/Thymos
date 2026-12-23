@@ -9,10 +9,11 @@
 
 use crate::Monitor;
 use crate::dsp::cab::{CabShared, SavedIrs};
-use crate::dsp::tuner::PitchDetector;
+use crate::dsp::tuner::detector;
 use crate::editor::TunerSlot;
 use crate::params::{Cabinet, ThymosParams};
 use crug::{Accent, Knob, Meter, Module, PillButton, Segmented, Selector, Switch, Tuner};
+use ichos::dsp::PitchDetector;
 use ichos::dsp::monitor::{MeterBallistics, TapReader};
 use ichos::gui::egui::{self, Color32, Ui};
 use ichos::gui::{FileDialog, PresetBar, file_slot, gui_host, midi_learn_menu, undo_buttons};
@@ -227,8 +228,8 @@ fn update_meters(ui: &Ui, v: &mut View) {
 
 fn update_tuner(v: &mut View) {
     let sr = f32::from_bits(v.monitor.sample_rate.load(Ordering::Acquire));
-    if v.tuner.as_ref().is_none_or(|t| t.sample_rate() != sr) {
-        v.tuner = Some(PitchDetector::new(sr));
+    if v.tuner.as_ref().is_none_or(|t| t.sample_rate() != f64::from(sr)) {
+        v.tuner = Some(detector(sr));
     }
     if v.tuner_tap.is_none() {
         v.tuner_tap = v.tuner_slot.lock().ok().and_then(|mut slot| slot.take());
