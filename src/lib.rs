@@ -17,10 +17,9 @@ pub mod params;
 use dsp::amp::{Amp, AmpSettings};
 use dsp::cab::{Cab, CabShared, SavedIrs};
 use dsp::delay::{Delay, DelaySettings};
-use dsp::gate::Gate;
 use ichos::Preset;
 use ichos::dsp::monitor::{LevelMeter, TapReader, TapWriter, audio_tap};
-use ichos::dsp::{FilterMode, Reverb, Smoother, Svf, db_to_gain};
+use ichos::dsp::{FilterMode, Gate, Reverb, Smoother, Svf, db_to_gain};
 use ichos::prelude::*;
 use ichos::PluginState;
 use params::{Cabinet, InputChannel, ThymosParams};
@@ -72,7 +71,7 @@ impl Default for Thymos {
             sample_rate: 48_000.0,
             input_gain: Smoother::new(20.0),
             output_gain: Smoother::new(20.0),
-            gate: Gate::default(),
+            gate: dsp::gate(48_000.0),
             amp: Amp::default(),
             cab: Cab::default(),
             low_cut: Svf::new(FilterMode::HighPass),
@@ -170,7 +169,7 @@ impl Plugin for Thymos {
             s.set_sample_rate(config.sample_rate);
             s.reset(v);
         }
-        self.gate.set_sample_rate(config.sample_rate);
+        self.gate = dsp::gate(config.sample_rate);
         let amp = self.amp_settings();
         self.amp.prepare(config.sample_rate, &amp);
         let cabs = self.cabinets();
@@ -214,8 +213,8 @@ impl Plugin for Thymos {
         let p = &*self.params;
         let input_channel = p.input_channel.value();
         let gate_on = p.gate_on.value();
-        self.gate
-            .set(p.gate_threshold.value(), p.gate_release.value());
+        self.gate.set_threshold_db(p.gate_threshold.value());
+        self.gate.set_release_ms(p.gate_release.value());
         let amp = self.amp_settings();
         self.amp.set(&amp);
         self.input_gain.set_target(db_to_gain(p.input.value()));

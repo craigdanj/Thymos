@@ -42,7 +42,7 @@ guitar ─► input ─► gate ─► amp (4× oversampled) ─► cab A/B ─�
 | Stage | What it does | Where |
 |---|---|---|
 | **Input** | Picks the guitar's channel (L, R or both) and sets the level | `src/lib.rs` |
-| **Gate** | Peak detector with hysteresis, hold and release, ahead of the amp | `src/dsp/gate.rs` |
+| **Gate** | Peak detector with hysteresis, hold and release, ahead of the amp | Ichos's `Gate`, set up in `src/dsp/mod.rs` |
 | **Preamp** | 1–3 triode-style gain stages (Clean, Crunch, Lead), each with a coupling high-pass, biased asymmetric tanh and a Miller low-pass. Lead tightens the low end between stages | `src/dsp/amp.rs` |
 | **Tone stack** | The '59 Bassman bass/mid/treble circuit's own transfer function (Yeh & Smith, DAFx 2006), so the knobs interact like the real thing | `src/dsp/tonestack.rs` |
 | **Power amp** | Push-pull saturation with supply **sag**, then presence and resonance | `src/dsp/amp.rs` |
