@@ -2,13 +2,13 @@
 //! together, each a built-in cabinet or a user's IR file.
 //!
 //! Files load on a worker thread ([`Loader`]); `process` picks them up
-//! without blocking and crossfades over 60 ms. Built-in cabinets are made in
-//! `prepare`, and handed back and forth between a pool and the convolver, so
-//! switching between them never allocates on the audio thread.
+//! without blocking. Built-in cabinets are made in `prepare`. Ichos's
+//! [`CabinetStage`] plays one at a time in each slot and crossfades when it
+//! changes, without allocating on the audio thread.
 
 use crate::params::Cabinet;
 use ichos::prelude::ParamEnum;
-use ichos::dsp::fx::{ConvolutionReverb, Impulse};
+use ichos::dsp::fx::{CabinetIr, CabinetStage, ImpulseError, IrLevel, IrOptions};
 use ichos::dsp::{EqBand, EqShape};
 use ichos::{LoadReceiver, LoadStatus, Loader, PluginState, loader};
 use std::path::PathBuf;
@@ -75,14 +75,22 @@ pub fn built_in_ir(cab: Cabinet, sample_rate: u32) -> Vec<f32> {
 /// Output gain of the cabinet stage.
 const CAB_GAIN: f32 = 0.5;
 
-fn built_in_impulse(cab: Cabinet, sample_rate: u32) -> Impulse {
-    Impulse::new(&[built_in_ir(cab, sample_rate)], 1).expect("a mono IR")
+/// Cabinet changes crossfade over this long.
+const FADE_MS: f32 = 60.0;
+
+/// Mixes an IR to mono at unit energy, at its full length.
+fn prepare(ir: &[Vec<f32>], sample_rate: u32) -> Result<CabinetIr, ImpulseError> {
+    let options = IrOptions {
+        level: IrLevel::UnitEnergy,
+        max_seconds: None,
+    };
+    CabinetIr::new(ir, f64::from(sample_rate), &options)
 }
 
 /// One slot's user IR, shared by the editor, saved state and the audio thread.
 #[derive(Debug)]
 pub struct UserIr {
-    loader: Loader<Impulse>,
+    loader: Loader<CabinetIr>,
     path: Mutex<Option<PathBuf>>,
 }
 
@@ -109,7 +117,7 @@ impl CabShared {
         );
         user.loader.load(label, move || {
             let ir = ichos::io::read_impulse_response(&path, sr).map_err(|e| e.to_string())?;
-            Impulse::new(&ir.channels, 1).map_err(|e| e.to_string())
+            prepare(&ir.channels, sr).map_err(|e| e.to_string())
         });
     }
 
@@ -149,98 +157,49 @@ impl PluginState for SavedIrs {
     }
 }
 
-/// Which impulse a slot is playing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Source {
-    BuiltIn(usize),
-    User,
-}
-
 /// One slot on the audio thread.
 struct Slot {
-    reverb: ConvolutionReverb,
-    receiver: LoadReceiver<Impulse>,
-    active: Source,
-    /// What the convolver is fading out, until it hands it back.
-    fading: Option<Source>,
-    /// Built-in impulses not playing right now.
-    pool: [Option<Impulse>; 3],
-    /// The user's impulse, when loaded and not playing.
-    user: Option<Impulse>,
-    /// A new user impulse arrived while the user IR was playing.
-    reload: bool,
+    /// Every built-in cabinet, then the user's IR.
+    stage: CabinetStage,
+    receiver: LoadReceiver<CabinetIr>,
 }
 
 impl Slot {
-    fn new(receiver: LoadReceiver<Impulse>, sample_rate: u32, want: Cabinet) -> Self {
-        let mut pool = Cabinet::BUILT_IN.map(|c| Some(built_in_impulse(c, sample_rate)));
-        let start = match want {
-            Cabinet::User => 0,
-            c => c.index(),
-        };
-        let first = pool[start].take().expect("just built");
-        let mut reverb = ConvolutionReverb::new(first, f64::from(sample_rate));
-        let _ = reverb.set(1.0);
-        reverb.reset();
-        Self {
-            reverb,
-            receiver,
-            active: Source::BuiltIn(start),
-            fading: None,
-            pool,
-            user: None,
-            reload: false,
-        }
+    fn new(receiver: LoadReceiver<CabinetIr>, sample_rate: u32, want: Cabinet) -> Self {
+        let mut irs: Vec<_> = Cabinet::BUILT_IN
+            .iter()
+            .map(|&cab| prepare(&[built_in_ir(cab, sample_rate)], sample_rate).ok())
+            .collect();
+        irs.push(None);
+        let mut stage = CabinetStage::new(irs, f64::from(sample_rate));
+        stage.set_fade_ms(FADE_MS);
+        stage.select(want.index());
+        stage.reset();
+        Self { stage, receiver }
     }
 
+    /// Picks up a loaded file and switches to `want`. A user IR that isn't
+    /// loaded yet leaves the current cabinet playing until it is.
     fn update(&mut self, want: Cabinet) {
-        if let Some(arrived) = self.receiver.try_recv() {
-            if let Some(old) = self.user.replace(arrived) {
-                self.receiver.retire(old);
-            }
-            self.reload |= self.active == Source::User;
+        if let Some(ir) = self.receiver.try_recv()
+            && let Some(unplayed) = self.stage.load(Cabinet::User.index(), ir)
+        {
+            self.receiver.retire(unplayed);
         }
-        let want = match want {
-            Cabinet::User => Source::User,
-            c => Source::BuiltIn(c.index()),
-        };
-        if want != self.active || (self.reload && want == Source::User) {
-            let next = match want {
-                Source::BuiltIn(i) => self.pool[i].take(),
-                Source::User => self.user.take(),
-            };
-            if let Some(next) = next {
-                match self.reverb.load(next) {
-                    Ok(()) => {
-                        self.fading = Some(self.active);
-                        self.active = want;
-                        self.reload = false;
-                    }
-                    // still fading from the last change: try again next block
-                    Err(busy) => match want {
-                        Source::BuiltIn(i) => self.pool[i] = Some(busy),
-                        Source::User => self.user = Some(busy),
-                    },
-                }
-            }
+        if let Some(old) = self.stage.take_retired() {
+            self.receiver.retire(old);
         }
-        if let Some(old) = self.reverb.take_retired() {
-            match self.fading.take() {
-                Some(Source::BuiltIn(i)) => self.pool[i] = Some(old),
-                // keep the user's IR to switch back to, unless a newer one replaced it
-                Some(Source::User) if self.user.is_none() => self.user = Some(old),
-                _ => self.receiver.retire(old),
-            }
-        }
+        self.stage.select(want.index());
     }
 }
 
 /// Both cabinet slots, blended.
 pub struct Cab {
     shared: std::sync::Arc<CabShared>,
-    receivers: [Option<LoadReceiver<Impulse>>; 2],
+    receivers: [Option<LoadReceiver<CabinetIr>>; 2],
     slots: Vec<Slot>,
-    scratch: [Vec<f32>; 2],
+    /// Cabinet B's copy of the signal.
+    other: Vec<f32>,
 }
 
 impl Default for Cab {
@@ -257,7 +216,7 @@ impl Default for Cab {
             }),
             receivers: [Some(receiver_a), Some(receiver_b)],
             slots: Vec::new(),
-            scratch: [Vec::new(), Vec::new()],
+            other: Vec::new(),
         }
     }
 }
@@ -280,7 +239,7 @@ impl Cab {
             let _ = receiver.try_recv(); // made for the old rate
             self.slots.push(Slot::new(receiver, sr, want[i]));
         }
-        self.scratch = [vec![0.0; max_block.max(1)], vec![0.0; max_block.max(1)]];
+        self.other = vec![0.0; max_block.max(1)];
         // reload any user IRs at the new rate
         for slot in 0..2 {
             if let Some(path) = self.shared.path(slot) {
@@ -290,12 +249,12 @@ impl Cab {
     }
 
     pub fn latency(&self) -> usize {
-        self.slots.first().map_or(0, |s| s.reverb.latency())
+        self.slots.first().map_or(0, |s| s.stage.latency())
     }
 
     pub fn reset(&mut self) {
         for s in &mut self.slots {
-            s.reverb.reset();
+            s.stage.reset();
         }
     }
 
@@ -307,20 +266,17 @@ impl Cab {
         for (slot, want) in self.slots.iter_mut().zip(want) {
             slot.update(want);
         }
-        let chunk = self.scratch[0].len();
-        for block in mono.chunks_mut(chunk) {
-            let n = block.len();
-            let [a, b] = &mut self.scratch;
-            a[..n].copy_from_slice(block);
-            b[..n].copy_from_slice(block);
-            self.slots[0].reverb.process(&mut [&mut a[..n]]);
-            self.slots[1].reverb.process(&mut [&mut b[..n]]);
-            // equal-power blend, less the ~6 dB a speaker's band-pass gains
-            // from being normalized to unit energy
-            let angle = blend * std::f32::consts::FRAC_PI_2;
-            let (ga, gb) = (angle.cos() * CAB_GAIN, angle.sin() * CAB_GAIN);
-            for i in 0..n {
-                block[i] = a[i] * ga + b[i] * gb;
+        // equal-power blend, less the ~6 dB a speaker's band-pass gains from
+        // being normalized to unit energy
+        let angle = blend * std::f32::consts::FRAC_PI_2;
+        let (ga, gb) = (angle.cos() * CAB_GAIN, angle.sin() * CAB_GAIN);
+        for a in mono.chunks_mut(self.other.len()) {
+            let b = &mut self.other[..a.len()];
+            b.copy_from_slice(a);
+            self.slots[0].stage.process(a);
+            self.slots[1].stage.process(b);
+            for (a, b) in a.iter_mut().zip(b) {
+                *a = *a * ga + *b * gb;
             }
         }
     }

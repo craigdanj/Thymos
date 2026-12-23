@@ -193,3 +193,45 @@ fn a_synced_delay_lands_on_the_beat() {
     // loud right after half a second, quiet just before it
     assert!(window(0.50, 0.53) > window(0.40, 0.48) * 10.0);
 }
+
+/// Loads an impulse response file into slot A as a user would, and plays
+/// through it.
+#[test]
+fn a_user_ir_is_loaded_and_played() {
+    use ichos::io::{AudioData, FileFormat, SampleFormat, write_file};
+
+    // two echoes and nothing else: unlike any cabinet
+    let mut ir = vec![0.0f32; 4_800];
+    (ir[0], ir[2_400]) = (0.5, 0.25);
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("two-echoes.wav");
+    let audio = AudioData { sample_rate: SR as u32, channels: vec![ir] };
+    write_file(&path, &audio, FileFormat::Wav(SampleFormat::Float32)).unwrap();
+
+    // a quiet click every quarter second for eight seconds, the amp clean
+    let mut clicks = vec![0.0f32; 8 * SR];
+    clicks.iter_mut().step_by(SR / 4).for_each(|x| *x = 0.02);
+    let input = [clicks.clone(), clicks];
+    let settings = [
+        ("gate_on", 0.0),
+        ("voicing", 0.0),
+        ("gain", 1.0),
+        ("reverb_on", 0.0),
+        ("cab_a", 3.0),
+        ("cab_blend", 0.0),
+    ];
+    // the file loads on its own thread, so it may miss a render as fast as this
+    let mut echo = 0.0;
+    for _ in 0..10 {
+        let mut plugin = Thymos::default();
+        set(&plugin, &settings);
+        plugin.cab_shared().request(0, path.clone());
+        let out = render(&mut plugin, &input);
+        let last = 31 * SR / 4 + out.latency as usize;
+        let peak = |at: usize| out.audio[0][at - 8..at + 24].iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        echo = peak(last + 2_400) / peak(last);
+        if echo > 0.3 {
+            break;
+        }
+    }
+    assert!((echo - 0.5).abs() < 0.05, "the second echo is {echo} of the first");
+}
