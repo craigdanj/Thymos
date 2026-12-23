@@ -171,7 +171,11 @@ fn set(ui: &Ui<'_>, param: &dyn Param, normalized: f32) {
 /// An ON switch at the right of a module's header.
 fn header_switch(ui: &mut Ui<'_>, param: &BoolParam, accent: Color32, header: Rect) {
     let at = Pos2::new(header.right() - 104.0, header.center().y - 6.0);
-    Switch::new(param).label("ON").accent(accent).show(ui, at);
+    Switch::new(param)
+        .label("ON")
+        .accent(accent)
+        .tooltip("Turns this module on or off")
+        .show(ui, at);
 }
 
 /// A knob with a glowing value arc.
@@ -428,10 +432,12 @@ fn input_module(ui: &mut Ui<'_>, v: &mut View, p: &ThymosParams, rect: Rect) {
     let channel = Rect::from_min_size(controls.min, Vec2::new(190.0, 30.0));
     Segmented::new(&p.input_channel)
         .accent(INPUT)
+        .tooltip("Which input channel the guitar comes in on")
         .show(ui, channel);
     Switch::new(&p.gate_on)
         .label("GATE")
         .accent(INPUT)
+        .tooltip("A noise gate: silences hiss and hum when you're not playing")
         .show(ui, Pos2::new(channel.right() + 28.0, controls.top() + 4.0));
     let open = f32::from_bits(v.monitor.gate.load(Ordering::Relaxed));
     let lamp = Pos2::new(controls.right() - 12.0, controls.center().y);
@@ -454,21 +460,22 @@ fn input_module(ui: &mut Ui<'_>, v: &mut View, p: &ThymosParams, rect: Rect) {
     );
 
     let cols = layout::columns_weighted(knobs, &[1.1, 0.3, 1.0, 1.0], 8.0);
-    knob(&p.input, "INPUT", INPUT).show_labelled(ui, cols[0]);
+    knob(&p.input, "INPUT", INPUT).tooltip("How hot the guitar hits the amp").show_labelled(ui, cols[0]);
     let meter = Rect::from_min_max(
         Pos2::new(cols[1].left(), cols[1].top() + 4.0),
         Pos2::new(cols[1].right(), cols[1].bottom() - 6.0),
     );
     ladder(ui, &mut v.input_meter, meter, 14.0);
     let gate = |r: Rect| Rect::from_min_max(Pos2::new(r.left(), r.top() + 18.0), r.max);
-    knob(&p.gate_threshold, "THRESH", INPUT).show_labelled(ui, gate(cols[2]));
-    knob(&p.gate_release, "RELEASE", INPUT).show_labelled(ui, gate(cols[3]));
+    knob(&p.gate_threshold, "THRESH", INPUT).tooltip("The noise gate closes below this level, silencing hiss between notes").show_labelled(ui, gate(cols[2]));
+    knob(&p.gate_release, "RELEASE", INPUT).tooltip("How quickly the noise gate closes once you stop playing").show_labelled(ui, gate(cols[3]));
 }
 
 /// A 0–10 amp knob: copper cap, eleven ticks.
-fn amp_knob(ui: &mut Ui<'_>, param: &FloatParam, label: &str, cell: Rect) {
+fn amp_knob(ui: &mut Ui<'_>, param: &FloatParam, label: &str, tip: &str, cell: Rect) {
     Knob::new(param)
         .label(label)
+        .tooltip(tip)
         .accent(AMP)
         .style(KnobStyle::Brass)
         .ticks(11)
@@ -515,16 +522,16 @@ fn amp_module(ui: &mut Ui<'_>, p: &ThymosParams, rect: Rect) {
 
     // Gain | bass, mid, treble | presence, reso, sag | master.
     let groups = layout::columns_weighted(knobs, &[1.0, 3.0, 3.0, 1.0], 22.0);
-    amp_knob(ui, &p.gain, "GAIN", groups[0]);
+    amp_knob(ui, &p.gain, "GAIN", "How hard the preamp is driven: from clean to heavy distortion", groups[0]);
     let tone = layout::columns(groups[1], 3, 6.0);
-    amp_knob(ui, &p.bass, "BASS", tone[0]);
-    amp_knob(ui, &p.mid, "MID", tone[1]);
-    amp_knob(ui, &p.treble, "TREBLE", tone[2]);
+    amp_knob(ui, &p.bass, "BASS", "Low end", tone[0]);
+    amp_knob(ui, &p.mid, "MID", "Midrange: turn it down to scoop, up to push through a mix", tone[1]);
+    amp_knob(ui, &p.treble, "TREBLE", "High end", tone[2]);
     let power = layout::columns(groups[2], 3, 6.0);
-    amp_knob(ui, &p.presence, "PRESENCE", power[0]);
-    amp_knob(ui, &p.resonance, "RESO", power[1]);
-    amp_knob(ui, &p.sag, "SAG", power[2]);
-    amp_knob(ui, &p.master, "MASTER", groups[3]);
+    amp_knob(ui, &p.presence, "PRESENCE", "The power amp's top end: bite and air above the treble", power[0]);
+    amp_knob(ui, &p.resonance, "RESO", "The power amp's low end: the thump of the speaker cabinet", power[1]);
+    amp_knob(ui, &p.sag, "SAG", "How much the power supply droops when you hit hard: a softer, more compressed feel", power[2]);
+    amp_knob(ui, &p.master, "MASTER", "The amp's overall volume, and power amp drive", groups[3]);
 
     let mut painter = ui.painter();
     for g in &groups[1..] {
@@ -546,6 +553,10 @@ fn voicing_switch(ui: &mut Ui<'_>, p: &ThymosParams, rect: Rect) {
     let theme = ui.theme().clone();
     let current = p.voicing.value() as usize;
     let cells = layout::columns(rect, 3, 0.0);
+    ui.tooltip(
+        rect,
+        "The preamp's voicing. Clean: one gentle stage. Crunch: two, classic rock. Lead: three, high gain with a tight low end",
+    );
     for (i, cell) in cells.iter().enumerate() {
         if ui.pressed_in(*cell) && i != current {
             set(ui, &p.voicing, i as f32 / 2.0);
@@ -691,7 +702,10 @@ fn cab_module(ui: &mut Ui<'_>, v: &mut View, p: &ThymosParams, rect: Rect) {
             if slot == 0 { "A" } else { "B" },
         );
         let seg = Rect::from_min_size(rest.min, Vec2::new(rest.width(), 30.0));
-        Segmented::new(param).accent(CAB).show(ui, seg);
+        Segmented::new(param)
+            .accent(CAB)
+            .tooltip("The speaker cabinet. User plays an impulse response loaded from a file")
+            .show(ui, seg);
         // a slot for the IR file under each choice
         let well = Rect::from_min_size(
             Pos2::new(name.left(), seg.bottom() + 8.0),
@@ -722,10 +736,11 @@ fn cab_module(ui: &mut Ui<'_>, v: &mut View, p: &ThymosParams, rect: Rect) {
     }
     let cells = layout::columns(knobs, 3, 8.0);
     knob(&p.cab_blend, "A / B", CAB)
+        .tooltip("The mix between cabinets A and B")
         .bipolar()
         .show_labelled(ui, cells[0]);
-    knob(&p.low_cut, "LOW CUT", CAB).show_labelled(ui, cells[1]);
-    knob(&p.high_cut, "HIGH CUT", CAB).show_labelled(ui, cells[2]);
+    knob(&p.low_cut, "LOW CUT", CAB).tooltip("Cuts the low end below this frequency").show_labelled(ui, cells[1]);
+    knob(&p.high_cut, "HIGH CUT", CAB).tooltip("Cuts the fizz above this frequency").show_labelled(ui, cells[2]);
 }
 
 fn delay_module(ui: &mut Ui<'_>, p: &ThymosParams, rect: Rect) {
@@ -736,8 +751,12 @@ fn delay_module(ui: &mut Ui<'_>, p: &ThymosParams, rect: Rect) {
     let s = layout::columns(switches, 2, 8.0);
     Switch::new(&p.delay_ping_pong)
         .accent(DELAY)
+        .tooltip("Echoes bounce between left and right")
         .show(ui, s[0].min);
-    Switch::new(&p.delay_sync).accent(DELAY).show(ui, s[1].min);
+    Switch::new(&p.delay_sync)
+        .accent(DELAY)
+        .tooltip("Times the echoes to the song's tempo, in note lengths")
+        .show(ui, s[1].min);
     let rows = layout::rows(knobs, 2, 4.0);
     let top = layout::columns(rows[0], 2, 8.0);
     let bottom = layout::columns(rows[1], 2, 8.0);
@@ -748,16 +767,20 @@ fn delay_module(ui: &mut Ui<'_>, p: &ThymosParams, rect: Rect) {
         Knob::new(&p.delay_time).label("TIME")
     };
     time.accent(DELAY)
+        .tooltip("The time between echoes")
         .arc(true)
         .ticks(11)
         .show_labelled(ui, top[0]);
     knob(&p.delay_feedback, "FEEDBACK", DELAY)
+        .tooltip("How many times the echo repeats")
         .ticks(11)
         .show_labelled(ui, top[1]);
     knob(&p.delay_tone, "TONE", DELAY)
+        .tooltip("Darker or brighter repeats")
         .ticks(11)
         .show_labelled(ui, bottom[0]);
     knob(&p.delay_mix, "MIX", DELAY)
+        .tooltip("How loud the echoes are")
         .ticks(11)
         .show_labelled(ui, bottom[1]);
 }
@@ -766,12 +789,14 @@ fn reverb_module(ui: &mut Ui<'_>, p: &ThymosParams, rect: Rect) {
     let m = Module::new("REVERB").tint(REVERB).show(ui, rect);
     header_switch(ui, &p.reverb_on, REVERB, m.header);
     let (decay, rest) = layout::split_top(m.body, m.body.height() * 0.6, 4.0);
-    knob(&p.reverb_decay, "DECAY", REVERB).show_labelled(ui, decay);
+    knob(&p.reverb_decay, "DECAY", REVERB).tooltip("How long the reverb rings on").show_labelled(ui, decay);
     let cells = layout::columns(rest, 2, 8.0);
     knob(&p.reverb_damping, "DAMPING", REVERB)
+        .tooltip("How quickly the reverb's top end fades")
         .small()
         .show_labelled(ui, cells[0]);
     knob(&p.reverb_mix, "MIX", REVERB)
+        .tooltip("How much reverb you hear")
         .small()
         .show_labelled(ui, cells[1]);
 }
@@ -779,7 +804,7 @@ fn reverb_module(ui: &mut Ui<'_>, p: &ThymosParams, rect: Rect) {
 fn output_module(ui: &mut Ui<'_>, v: &mut View, p: &ThymosParams, rect: Rect) {
     let m = Module::new("OUTPUT").tint(OUTPUT).show(ui, rect);
     let (knob_cell, meter) = layout::split_top(m.body, m.body.height() * 0.42, 10.0);
-    knob(&p.output, "LEVEL", OUTPUT).show_labelled(ui, knob_cell);
+    knob(&p.output, "LEVEL", OUTPUT).tooltip("Output level").show_labelled(ui, knob_cell);
     let meter = Rect::from_min_max(meter.min, meter.max - Vec2::new(0.0, 6.0));
     ladder(ui, &mut v.output_meter, meter, 16.0);
 }
