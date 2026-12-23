@@ -4,7 +4,6 @@ use ichos::dsp::Gate;
 
 pub mod amp;
 pub mod cab;
-pub mod delay;
 pub mod tonestack;
 pub mod tuner;
 

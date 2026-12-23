@@ -16,14 +16,18 @@ pub mod params;
 
 use dsp::amp::{Amp, AmpSettings};
 use dsp::cab::{Cab, CabShared, SavedIrs};
-use dsp::delay::{Delay, DelaySettings};
 use ichos::Preset;
 use ichos::dsp::monitor::{LevelMeter, TapReader, TapWriter, audio_tap};
-use ichos::dsp::{FilterMode, Gate, Reverb, Smoother, Svf, db_to_gain};
+use ichos::dsp::{
+    DelaySettings, FilterMode, Gate, Reverb, Smoother, StereoDelay, Svf, db_to_gain,
+};
 use ichos::prelude::*;
 use ichos::PluginState;
 use params::{Cabinet, InputChannel, ThymosParams};
 use std::sync::atomic::{AtomicU32, Ordering};
+
+/// The longest delay, in seconds.
+const MAX_DELAY_SECONDS: f32 = 2.5;
 
 /// What the audio thread shows the editor.
 #[derive(Debug)]
@@ -50,7 +54,7 @@ pub struct Thymos {
     low_cut: Svf,
     high_cut: Svf,
     cut_hz: (f32, f32),
-    delay: Delay,
+    delay: StereoDelay,
     reverb: Reverb,
     mono: Vec<f32>,
 }
@@ -77,7 +81,7 @@ impl Default for Thymos {
             low_cut: Svf::new(FilterMode::HighPass),
             high_cut: Svf::new(FilterMode::LowPass),
             cut_hz: (f32::NAN, f32::NAN),
-            delay: Delay::default(),
+            delay: StereoDelay::default(),
             reverb: Reverb::default(),
             mono: Vec::new(),
         }
@@ -112,9 +116,10 @@ impl Thymos {
             time_ms,
             feedback: p.delay_feedback.value(),
             tone_hz: p.delay_tone.value(),
-            ping_pong: p.delay_ping_pong.value(),
-            mix: p.delay_mix.value(),
+            level: p.delay_mix.value(),
+            ..DelaySettings::default()
         }
+        .with_ping_pong(p.delay_ping_pong.value())
     }
 
     fn cabinets(&self) -> [Cabinet; 2] {
@@ -175,7 +180,8 @@ impl Plugin for Thymos {
         let cabs = self.cabinets();
         self.cab.prepare(config.sample_rate, config.max_block_frames, cabs);
         let delay = self.delay_settings(None);
-        self.delay.prepare(config.sample_rate, &delay);
+        self.delay.prepare(config.sample_rate, MAX_DELAY_SECONDS);
+        let _ = self.delay.set(&delay);
         self.reverb.prepare(config.sample_rate, 2);
         self.set_reverb();
         self.cut_hz = (f32::NAN, f32::NAN);
@@ -230,7 +236,7 @@ impl Plugin for Thymos {
         }
         let delay_on = p.delay_on.value();
         let delay = self.delay_settings(context.transport.tempo);
-        self.delay.set(&delay);
+        let _ = self.delay.set(&delay); // every parameter's range is allowed
         let reverb_on = p.reverb_on.value();
         self.set_reverb();
 
@@ -287,7 +293,7 @@ impl Plugin for Thymos {
             left.copy_from_slice(&self.mono[..n]);
             right.copy_from_slice(&self.mono[..n]);
             if delay_on {
-                self.delay.process(left, right);
+                self.delay.process(&mut [&mut *left, &mut *right]);
             }
             if reverb_on {
                 self.reverb.process(&mut [&mut *left, &mut *right]);
